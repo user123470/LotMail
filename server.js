@@ -8,7 +8,33 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
+const UPSTREAM = { tm: 'https://api.mail.tm', gw: 'https://api.mail.gw' };
+
+async function proxy(req, res, name, rest) {
+  try {
+    const chunks = [];
+    let size = 0;
+    for await (const c of req) {
+      if ((size += c.length) > 1e5) return res.writeHead(413).end();
+      chunks.push(c);
+    }
+    const headers = {};
+    for (const h of ['accept', 'content-type', 'authorization']) if (req.headers[h]) headers[h] = req.headers[h];
+    const up = await fetch(UPSTREAM[name] + rest, {
+      method: req.method, headers, body: size ? Buffer.concat(chunks) : undefined,
+      signal: AbortSignal.timeout(12000),
+    });
+    const data = Buffer.from(await up.arrayBuffer());
+    res.writeHead(up.status, up.status === 204 ? {} : { 'Content-Type': up.headers.get('content-type') || 'application/json' });
+    res.end(data);
+  } catch {
+    res.writeHead(502).end();
+  }
+}
+
 http.createServer((req, res) => {
+  const m = req.url.match(/^\/proxy\/(tm|gw)(\/.*)$/);
+  if (m) return proxy(req, res, m[1], m[2]);
   let file;
   try {
     const url = decodeURIComponent(req.url.split('?')[0]);

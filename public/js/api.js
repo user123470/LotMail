@@ -1,8 +1,22 @@
+// Jalur cadangan lewat server sendiri, dipakai kalau browser tidak bisa menjangkau API langsung.
+const PROXY = { 'https://api.mail.tm': '/proxy/tm', 'https://api.mail.gw': '/proxy/gw' };
+
+async function send(base, path, init) {
+  const go = url => fetch(url, { ...init, signal: AbortSignal.timeout(12000) });
+  try { return await go(base + path); }
+  catch (e) {
+    if (!PROXY[base] || location.protocol === 'file:') throw new Error('Server email tidak terjangkau');
+    const res = await go(PROXY[base] + path).catch(() => null);
+    if (!res) throw new Error('Server email tidak terjangkau');
+    return res;
+  }
+}
+
 async function request(path, { method = 'GET', body, token, contentType = 'application/json', retries = 3, base = PROVIDERS[0] } = {}) {
   const headers = { Accept: 'application/ld+json' };
   if (body) headers['Content-Type'] = contentType;
   if (token) headers.Authorization = 'Bearer ' + token;
-  const res = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
+  const res = await send(base, path, { method, headers, body: body && JSON.stringify(body) });
   if (res.status === 429 && retries > 0) {
     await sleep(1500);
     return request(path, { method, body, token, contentType, retries: retries - 1, base });
