@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
-const UPSTREAM = { tm: 'https://api.mail.tm', gw: 'https://api.mail.gw' };
+const UPSTREAM = { tm: 'https://api.mail.tm', gw: 'https://api.mail.gw', gr: 'https://api.guerrillamail.com' };
 
 async function proxy(req, res, name, rest) {
   try {
@@ -33,7 +33,7 @@ async function proxy(req, res, name, rest) {
 }
 
 http.createServer((req, res) => {
-  const m = req.url.match(/^\/proxy\/(tm|gw)(\/.*)$/);
+  const m = req.url.match(/^\/proxy\/(tm|gw|gr)(\/.*)$/);
   if (m) return proxy(req, res, m[1], m[2]);
   let file;
   try {

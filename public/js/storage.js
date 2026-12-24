@@ -1,6 +1,6 @@
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
-  if (Array.isArray(saved)) accounts = saved.filter(a => a && a.address && a.password);
+  if (Array.isArray(saved)) accounts = saved.filter(a => a && a.address && (a.password || a.api === 'guerrilla'));
 } catch { /* storage unavailable or corrupt: start empty */ }
 
 function save() {

@@ -1,6 +1,6 @@
 'use strict';
 // Urutan cadangan: kalau yang pertama gagal, pakai berikutnya.
-const PROVIDERS = ['https://api.mail.tm', 'https://api.mail.gw'];
+const PROVIDERS = ['guerrilla', 'https://api.mail.tm', 'https://api.mail.gw'];
 const STORE_KEY = 'tempmail_accounts_v1';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));

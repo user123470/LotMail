@@ -12,6 +12,7 @@ let stop_requested = false;
 
 // Kalau kena limit (429), tunggu makin lama lalu coba lagi.
 async function create_one({ base, domain }) {
+  if (base === 'guerrilla') return gm_create();
   const address = `${random_string(10)}@${domain}`;
   const password = random_string(16);
   for (let attempt = 1; ; attempt++) {
@@ -45,6 +46,7 @@ async function create_accounts() {
   try {
     while (done < total && !stop_requested) {
       try {
+        if (!source && queue[0] === 'guerrilla') source = { base: 'guerrilla' };
         if (!source) {
           const base = queue[0];
           const domain = members(await request('/domains', { base })).find(d => d.isActive && !d.isPrivate);
@@ -53,7 +55,7 @@ async function create_accounts() {
         }
         accounts.unshift(await create_one(source));
       } catch (e) {
-        errors.push(`${new URL(queue.shift()).host}: ${e.message}`);
+        errors.push(`${queue.shift().replace('https://api.', '')}: ${e.message}`);
         source = null;
         if (!queue.length) throw new Error(errors.join(' | '));
         set_status('Gagal, mencoba server cadangan...');
@@ -63,7 +65,7 @@ async function create_accounts() {
       done++;
       set_status(`Dibuat ${done} dari ${total} akun...`);
       if (done === 1 || done % 10 === 0) render_accounts();
-      await sleep(source.base.includes('mail.gw') ? 2200 : 300);
+      await sleep(source.base.includes('mail.gw') ? 2200 : 1000);
     }
     set_status(`${done} akun dibuat.`);
   } catch (e) {
@@ -199,7 +201,7 @@ $('theme').onclick = () => {
   set_theme(now === 'dark' ? 'light' : 'dark');
 };
 try { const t = localStorage.getItem('tempmail_theme'); if (t) set_theme(t); } catch {}
-set_status('Siap. Email dari mail.tm / mail.gw.');
+set_status('Siap. Email Guerrilla Mail hanya disimpan sekitar 1 jam.');
 show('akun');
 
 $('make').onclick = create_accounts;
@@ -207,7 +209,7 @@ $('stop').onclick = () => { stop_requested = true; set_status('Menghentikan...')
 $('search').oninput = render_accounts;
 $('export').onclick = export_accounts;
 $('copy').onclick = () => active && copy(active);
-$('pass').onclick = () => current() && copy(current().password);
+$('pass').onclick = () => current() && (current().password ? copy(current().password) : set_status('Akun ini tidak pakai password.'));
 $('del').onclick = delete_account;
 $('refresh').onclick = () => load_inbox(current());
 

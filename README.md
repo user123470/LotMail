@@ -16,7 +16,7 @@
 - `public/js/app.js` : aksi dan alur aplikasi
 
 ## Catatan
-- Butuh internet. Email disediakan oleh https://mail.tm (ikuti ketentuan layanannya).
+- Butuh internet. Email dari https://www.guerrillamail.com (utama), cadangan https://mail.tm (ikuti ketentuan layanannya).
 - Password akun tersimpan di localStorage browser dan file ekspor tanpa enkripsi.
 - Jangan dipakai untuk akun penting.
 

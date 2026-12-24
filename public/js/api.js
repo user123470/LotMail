@@ -12,7 +12,7 @@ async function send(base, path, init) {
   }
 }
 
-async function request(path, { method = 'GET', body, token, contentType = 'application/json', retries = 3, base = PROVIDERS[0] } = {}) {
+async function request(path, { method = 'GET', body, token, contentType = 'application/json', retries = 3, base = 'https://api.mail.tm' } = {}) {
   const headers = { Accept: 'application/ld+json' };
   if (body) headers['Content-Type'] = contentType;
   if (token) headers.Authorization = 'Bearer ' + token;
@@ -31,7 +31,8 @@ async function request(path, { method = 'GET', body, token, contentType = 'appli
 
 // Token can expire: log in again once on 401.
 async function authed(account, path, options = {}) {
-  const base = account.api || PROVIDERS[0];
+  if (account.api === 'guerrilla') return gm_authed(account, path, options);
+  const base = account.api || 'https://api.mail.tm';
   options = { ...options, base };
   try {
     return await request(path, { ...options, token: account.token });

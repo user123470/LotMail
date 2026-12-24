@@ -31,6 +31,10 @@
     {
       "source": "/proxy/gw/:path*",
       "destination": "https://api.mail.gw/:path*"
+    },
+    {
+      "source": "/proxy/gr/:path*",
+      "destination": "https://api.guerrillamail.com/:path*"
     }
   ]
 }
