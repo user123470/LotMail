@@ -1,4 +1,11 @@
-function set_status(text) { $('status').textContent = text; }
+function set_status(text, error = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('error', error);
+}
+function show(view) {
+  document.body.dataset.view = view;
+  for (const b of document.querySelectorAll('[data-go]')) b.toggleAttribute('aria-current', false), b.dataset.go === view && b.setAttribute('aria-current', 'page');
+}
 function current() { return accounts.find(a => a.address === active); }
 
 let stop_requested = false;
@@ -9,12 +16,15 @@ async function create_one({ base, domain }) {
   const password = random_string(16);
   for (let attempt = 1; ; attempt++) {
     try {
-      const made = await request('/accounts', { method: 'POST', base, body: { address, password } });
+      const made = await request('/accounts', { method: 'POST', base, retries: 0, body: { address, password } });
       return { address, password, id: made.id, api: base, token: null };  // login saat inbox dibuka
     } catch (e) {
       if (e.status !== 429 || attempt >= 5 || stop_requested) throw e;
-      set_status(`Kena limit, menunggu ${attempt * 5} detik...`);
-      await sleep(attempt * 5000);
+      for (let s = Math.min(60, attempt * 15); s > 0 && !stop_requested; s--) {
+        set_status(`Server membatasi pembuatan akun. Coba lagi dalam ${s} detik.`);
+        await sleep(1000);
+      }
+      if (stop_requested) throw e;
     }
   }
 }
@@ -28,6 +38,7 @@ async function create_accounts() {
   const total = Math.min(1000, Math.max(1, parseInt($('count').value, 10) || 1));
   $('count').value = total;
   let done = 0;
+  set_status('Menghubungi server email...');
   const queue = [...PROVIDERS];
   const errors = [];
   let source = null;
@@ -56,12 +67,12 @@ async function create_accounts() {
     }
     set_status(`${done} akun dibuat.`);
   } catch (e) {
-    set_status(`Berhenti setelah ${done} akun. ${e.message}`);
+    set_status(`Akun gagal dibuat (berhasil ${done}). ${e.message}`, true);
   } finally {
     making = false;
     $('make').disabled = false;
     $('stop').hidden = true;
-    if (done) { active = accounts[0].address; open_id = null; }
+    if (done) { active = accounts[0].address; open_id = null; show('inbox'); }
     render();
     load_inbox(current());
   }
@@ -76,7 +87,7 @@ async function load_inbox(account) {
     render_accounts();
     if (account.address === active) render_inbox();
   } catch (e) {
-    set_status(`Gagal memuat ${account.address}: ${e.message}`);
+    set_status(`Gagal memuat ${account.address}: ${e.message}`, true);
   }
 }
 
@@ -85,6 +96,7 @@ function select_account(address) {
   open_id = null;
   reset_delete();
   render();
+  show('inbox');
   load_inbox(current());
 }
 
@@ -92,6 +104,7 @@ async function open_message(id) {
   const account = current();
   if (!account) return;
   open_id = id;
+  show('pesan');
   render_inbox();
   $('view').replaceChildren(empty('Memuat pesan...'));
   try {
@@ -146,7 +159,7 @@ async function delete_account() {
   try {
     await authed(account, '/accounts/' + encodeURIComponent(account.id), { method: 'DELETE' });
   } catch (e) {
-    if (e.status !== 401 && e.status !== 404) { set_status('Gagal menghapus: ' + e.message); return; }
+    if (e.status !== 401 && e.status !== 404) { set_status('Gagal menghapus: ' + e.message, true); return; }
   }
   accounts = accounts.filter(a => a !== account);
   inboxes.delete(account.address);
@@ -175,6 +188,19 @@ async function poll() {
   }
   setTimeout(poll, 6000);
 }
+
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
+function set_theme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('tempmail_theme', t); } catch {}
+}
+$('theme').onclick = () => {
+  const now = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  set_theme(now === 'dark' ? 'light' : 'dark');
+};
+try { const t = localStorage.getItem('tempmail_theme'); if (t) set_theme(t); } catch {}
+set_status('Siap. Email dari mail.tm / mail.gw.');
+show('akun');
 
 $('make').onclick = create_accounts;
 $('stop').onclick = () => { stop_requested = true; set_status('Menghentikan...'); };

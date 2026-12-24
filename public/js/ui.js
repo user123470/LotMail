@@ -26,10 +26,12 @@ function render_accounts() {
     if (unread) row.classList.add('unread');
     return row;
   }));
-  if (!accounts.length) $('accounts').append(empty('Belum ada akun. Isi jumlah lalu klik Buat akun.'));
+  if (!accounts.length) $('accounts').append(empty('Belum ada akun. Isi jumlah lalu ketuk Buat akun.'));
 }
 
 function render_inbox() {
+  $('address').textContent = active || 'Belum ada akun dipilih';
+  for (const id of ['copy', 'pass', 'refresh', 'del']) $(id).disabled = !active;
   const list = inboxes.get(active) || [];
   $('inbox').replaceChildren(...list.map(m => {
     const from = (m.from && (m.from.name || m.from.address)) || 'Tanpa pengirim';
@@ -44,7 +46,7 @@ function render_inbox() {
 function render() {
   render_accounts();
   render_inbox();
-  if (!open_id) $('view').replaceChildren(empty('Klik pesan untuk membacanya.'));
+  if (!open_id) $('view').replaceChildren(empty('Pilih pesan di Inbox untuk membacanya.'));
 }
 
 // Email HTML is untrusted: sandboxed frame without scripts; remote images blocked until requested.

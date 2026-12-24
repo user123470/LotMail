@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temp Mail Multi Akun</title>
+<style>/* Font sistem: tanpa unduhan, tetap jalan sebagai file tunggal. */
+:root{color-scheme:light;--bg:#e9edf3;--card:#fff;--tx:#172033;--mut:#505c72;--ln:#cdd5e2;--ac:#1f57b8;--on:#fff;--sel:#e3ecfc;--bad:#b3261e;--air:#c8372d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101725;--card:#1a2335;--tx:#e9eef8;--mut:#a5b1c8;--ln:#33405a;--ac:#8db0ff;--on:#0d1424;--sel:#283a62;--bad:#ff8a82;--air:#e0645a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101725;--card:#1a2335;--tx:#e9eef8;--mut:#a5b1c8;--ln:#33405a;--ac:#8db0ff;--on:#0d1424;--sel:#283a62;--bad:#ff8a82;--air:#e0645a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px;background:var(--card);border-top:7px solid;border-image:repeating-linear-gradient(135deg,var(--air) 0 14px,var(--card) 14px 22px,var(--ac) 22px 36px,var(--card) 36px 44px) 7}
+h1{font-size:22px;margin:0;letter-spacing:-.02em}
+button,input{font:inherit;color:inherit;border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:8px 12px;background:var(--card)}
+button{cursor:pointer}
+button:hover{border-color:var(--ac)}
+button:active{background:var(--sel)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:-3px}
+.main{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}
+.main:active{background:var(--ac)}
+.bad{color:var(--bad)}
+#status{margin:0;padding:10px 16px;font-size:14px;background:var(--sel);overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+#status.error{background:var(--bad);color:var(--card)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+section{overflow:auto;background:var(--card);min-width:0}
+body[data-view=akun] section:not(#p-akun),body[data-view=inbox] section:not(#p-inbox),body[data-view=pesan] section:not(#p-pesan){display:none}
+.make{display:grid;grid-template-columns:88px 1fr auto;gap:8px;padding:14px 16px}
+.make label{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.make input{width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px}
+#search{flex:1;min-width:140px}
+#total{color:var(--mut);font-size:14px}
+.label{margin:14px 16px;border:2px dashed var(--ln);border-radius:4px;padding-top:12px}
+.label b{display:block;padding:0 16px 12px;font-size:19px;overflow-wrap:anywhere}
+.row{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--ln);border-radius:0;padding:12px 16px;overflow-wrap:anywhere}
+.row.on{background:var(--sel)}
+.row small{display:block;color:var(--mut)}
+.unread b::before{content:"\25CF  ";color:var(--air)}
+.empty{padding:28px 16px;color:var(--mut)}
+#view{height:100%;display:flex;flex-direction:column}
+#head{padding:14px 16px;overflow-wrap:anywhere}
+#head button{margin-top:8px}
+iframe{flex:1;width:100%;border:0;background:#fff;min-height:240px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;min-height:54px;border-top:4px solid transparent}
+nav button[aria-current=page]{border-top-color:var(--ac);color:var(--ac);font-weight:700}
+@media(min-width:900px){nav{display:none}main{grid-template-columns:320px 340px minmax(0,1fr)}body[data-view] section:nth-child(n){display:block;border-right:1px solid var(--ln)}}
+</style>
+</head>
+<body data-view="akun">
+<header>
+  <h1>Temp Mail</h1>
+  <button id="theme" type="button">Ganti tema</button>
+</header>
+<p id="status" role="status">JavaScript belum jalan. Buka lewat hosting (Vercel) atau pakai file tempmail-satu-file.html di Chrome.</p>
+<main>
+  <section id="p-akun" aria-label="Akun">
+    <div class="make">
+      <label for="count">Jumlah akun</label>
+      <input id="count" type="number" inputmode="numeric" min="1" max="1000" value="1">
+      <button class="main" id="make" type="button">Buat akun</button>
+      <button class="bad" id="stop" type="button" hidden>Stop</button>
+    </div>
+    <div class="bar">
+      <input id="search" type="search" placeholder="Cari alamat" aria-label="Cari alamat">
+      <button id="export" type="button">Ekspor daftar</button>
+      <span id="total"></span>
+    </div>
+    <div id="accounts"></div>
+  </section>
+  <section id="p-inbox" aria-label="Inbox">
+    <div class="label">
+      <b id="address"></b>
+      <div class="bar">
+        <button class="main" id="copy" type="button">Salin alamat</button>
+        <button id="pass" type="button">Salin password</button>
+        <button id="refresh" type="button">Muat ulang</button>
+        <button class="bad" id="del" type="button">Hapus akun</button>
+      </div>
+    </div>
+    <div id="inbox"></div>
+  </section>
+  <section id="p-pesan" aria-label="Pesan"><div id="view"></div></section>
+</main>
+<nav aria-label="Halaman">
+  <button type="button" data-go="akun">Akun</button>
+  <button type="button" data-go="inbox">Inbox</button>
+  <button type="button" data-go="pesan">Pesan</button>
+</nav>
+<script>
+'use strict';
+// Urutan cadangan: kalau yang pertama gagal, pakai berikutnya.
+const PROVIDERS = ['https://api.mail.tm', 'https://api.mail.gw'];
+const STORE_KEY = 'tempmail_accounts_v1';
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let accounts = [];
+let active = null;          // address
+let open_id = null;         // message id
+const inboxes = new Map();  // address -> messages
+let cursor = 0;
+let making = false;
+
+</script>
+<script>
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  if (Array.isArray(saved)) accounts = saved.filter(a => a && a.address && a.password);
+} catch { /* storage unavailable or corrupt: start empty */ }
+
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(accounts)); }
+  catch { set_status('Browser menolak penyimpanan, akun hilang saat tab ditutup.'); }
+}
+
+</script>
+<script>
+// Jalur cadangan lewat server sendiri, dipakai kalau browser tidak bisa menjangkau API langsung.
+const PROXY = { 'https://api.mail.tm': '/proxy/tm', 'https://api.mail.gw': '/proxy/gw' };
+
+async function send(base, path, init) {
+  const go = url => fetch(url, { ...init, signal: AbortSignal.timeout(12000) });
+  try { return await go(base + path); }
+  catch (e) {
+    if (!PROXY[base] || location.protocol === 'file:') throw new Error('Server email tidak terjangkau');
+    const res = await go(PROXY[base] + path).catch(() => null);
+    if (!res) throw new Error('Server email tidak terjangkau');
+    return res;
+  }
+}
+
+async function request(path, { method = 'GET', body, token, contentType = 'application/json', retries = 3, base = PROVIDERS[0] } = {}) {
+  const headers = { Accept: 'application/ld+json' };
+  if (body) headers['Content-Type'] = contentType;
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await send(base, path, { method, headers, body: body && JSON.stringify(body) });
+  if (res.status === 429 && retries > 0) {
+    await sleep(1500);
+    return request(path, { method, body, token, contentType, retries: retries - 1, base });
+  }
+  if (!res.ok) {
+    const info = await res.json().catch(() => ({}));
+    const detail = info['hydra:description'] || info.detail || info.message || '';
+    throw Object.assign(new Error(`HTTP ${res.status} ${detail}`.trim()), { status: res.status });
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+// Token can expire: log in again once on 401.
+async function authed(account, path, options = {}) {
+  const base = account.api || PROVIDERS[0];
+  options = { ...options, base };
+  try {
+    return await request(path, { ...options, token: account.token });
+  } catch (e) {
+    if (e.status !== 401) throw e;
+    account.token = (await request('/token', { method: 'POST', base,
+      body: { address: account.address, password: account.password } })).token;
+    save();
+    return request(path, { ...options, token: account.token });
+  }
+}
+
+const members = data => Array.isArray(data) ? data : (data && data['hydra:member']) || [];
+
+function random_string(length) {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(crypto.getRandomValues(new Uint32Array(length)), n => chars[n % chars.length]).join('');
+}
+
+</script>
+<script>
+function make_row(title, subtitle, on, click) {
+  const b = document.createElement('button');
+  b.className = 'row' + (on ? ' on' : '');
+  const strong = document.createElement('b');
+  const small = document.createElement('small');
+  strong.textContent = title;
+  small.textContent = subtitle;
+  b.append(strong, small);
+  b.onclick = click;
+  return b;
+}
+function empty(text) {
+  const d = document.createElement('div');
+  d.className = 'empty';
+  d.textContent = text;
+  return d;
+}
+
+function render_accounts() {
+  const query = $('search').value.trim().toLowerCase();
+  $('total').textContent = `${accounts.length} akun`;
+  $('accounts').replaceChildren(...accounts.filter(a => a.address.includes(query)).map(a => {
+    const unread = (inboxes.get(a.address) || []).filter(m => !m.seen).length;
+    const row = make_row(a.address, unread ? `${unread} belum dibaca` : 'Tidak ada pesan baru',
+      a.address === active, () => select_account(a.address));
+    if (unread) row.classList.add('unread');
+    return row;
+  }));
+  if (!accounts.length) $('accounts').append(empty('Belum ada akun. Isi jumlah lalu ketuk Buat akun.'));
+}
+
+function render_inbox() {
+  $('address').textContent = active || 'Belum ada akun dipilih';
+  for (const id of ['copy', 'pass', 'refresh', 'del']) $(id).disabled = !active;
+  const list = inboxes.get(active) || [];
+  $('inbox').replaceChildren(...list.map(m => {
+    const from = (m.from && (m.from.name || m.from.address)) || 'Tanpa pengirim';
+    const row = make_row(m.subject || '(tanpa subjek)', `${from}, ${new Date(m.createdAt).toLocaleString('id-ID')}`,
+      m.id === open_id, () => open_message(m.id));
+    if (!m.seen) row.classList.add('unread');
+    return row;
+  }));
+  if (!list.length) $('inbox').append(empty(active ? 'Inbox masih kosong. Email baru muncul otomatis.' : 'Pilih akun dulu.'));
+}
+
+function render() {
+  render_accounts();
+  render_inbox();
+  if (!open_id) $('view').replaceChildren(empty('Pilih pesan di Inbox untuk membacanya.'));
+}
+
+// Email HTML is untrusted: sandboxed frame without scripts; remote images blocked until requested.
+function mail_frame(html, images) {
+  const frame = document.createElement('iframe');
+  frame.sandbox = 'allow-popups allow-popups-to-escape-sandbox';
+  const img = images ? 'data: https:' : 'data:';
+  frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${img}">` +
+    `<meta name="referrer" content="no-referrer"><base target="_blank">` + html;
+  return frame;
+}
+function escape_html(text) {
+  return text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+}
+
+</script>
+<script>
+function set_status(text, error = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('error', error);
+}
+function show(view) {
+  document.body.dataset.view = view;
+  for (const b of document.querySelectorAll('[data-go]')) b.toggleAttribute('aria-current', false), b.dataset.go === view && b.setAttribute('aria-current', 'page');
+}
+function current() { return accounts.find(a => a.address === active); }
+
+let stop_requested = false;
+
+// Kalau kena limit (429), tunggu makin lama lalu coba lagi.
+async function create_one({ base, domain }) {
+  const address = `${random_string(10)}@${domain}`;
+  const password = random_string(16);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const made = await request('/accounts', { method: 'POST', base, retries: 0, body: { address, password } });
+      return { address, password, id: made.id, api: base, token: null };  // login saat inbox dibuka
+    } catch (e) {
+      if (e.status !== 429 || attempt >= 5 || stop_requested) throw e;
+      for (let s = Math.min(60, attempt * 15); s > 0 && !stop_requested; s--) {
+        set_status(`Server membatasi pembuatan akun. Coba lagi dalam ${s} detik.`);
+        await sleep(1000);
+      }
+      if (stop_requested) throw e;
+    }
+  }
+}
+
+async function create_accounts() {
+  if (making) return;
+  making = true;
+  stop_requested = false;
+  $('make').disabled = true;
+  $('stop').hidden = false;
+  const total = Math.min(1000, Math.max(1, parseInt($('count').value, 10) || 1));
+  $('count').value = total;
+  let done = 0;
+  set_status('Menghubungi server email...');
+  const queue = [...PROVIDERS];
+  const errors = [];
+  let source = null;
+  try {
+    while (done < total && !stop_requested) {
+      try {
+        if (!source) {
+          const base = queue[0];
+          const domain = members(await request('/domains', { base })).find(d => d.isActive && !d.isPrivate);
+          if (!domain) throw new Error('tidak ada domain aktif');
+          source = { base, domain: domain.domain };
+        }
+        accounts.unshift(await create_one(source));
+      } catch (e) {
+        errors.push(`${new URL(queue.shift()).host}: ${e.message}`);
+        source = null;
+        if (!queue.length) throw new Error(errors.join(' | '));
+        set_status('Gagal, mencoba server cadangan...');
+        continue;
+      }
+      save();
+      done++;
+      set_status(`Dibuat ${done} dari ${total} akun...`);
+      if (done === 1 || done % 10 === 0) render_accounts();
+      await sleep(source.base.includes('mail.gw') ? 2200 : 300);
+    }
+    set_status(`${done} akun dibuat.`);
+  } catch (e) {
+    set_status(`Akun gagal dibuat (berhasil ${done}). ${e.message}`, true);
+  } finally {
+    making = false;
+    $('make').disabled = false;
+    $('stop').hidden = true;
+    if (done) { active = accounts[0].address; open_id = null; show('inbox'); }
+    render();
+    load_inbox(current());
+  }
+}
+
+async function load_inbox(account) {
+  if (!account) return;
+  try {
+    const list = members(await authed(account, '/messages'));
+    if (!accounts.includes(account)) return;  // deleted while loading
+    inboxes.set(account.address, list);
+    render_accounts();
+    if (account.address === active) render_inbox();
+  } catch (e) {
+    set_status(`Gagal memuat ${account.address}: ${e.message}`, true);
+  }
+}
+
+function select_account(address) {
+  active = address;
+  open_id = null;
+  reset_delete();
+  render();
+  show('inbox');
+  load_inbox(current());
+}
+
+async function open_message(id) {
+  const account = current();
+  if (!account) return;
+  open_id = id;
+  show('pesan');
+  render_inbox();
+  $('view').replaceChildren(empty('Memuat pesan...'));
+  try {
+    const m = await authed(account, '/messages/' + encodeURIComponent(id));
+    if (open_id !== id || active !== account.address) return;  // user moved on
+    const html = (m.html && m.html.length) ? [].concat(m.html).join('')
+      : `<pre style="white-space:pre-wrap;font-family:sans-serif">${escape_html(m.text || '')}</pre>`;
+    const head = document.createElement('div');
+    head.id = 'head';
+    const title = document.createElement('b');
+    title.textContent = m.subject || '(tanpa subjek)';
+    const from = document.createElement('div');
+    from.textContent = 'Dari: ' + ((m.from && m.from.address) || '-');
+    const images = document.createElement('button');
+    images.textContent = 'Tampilkan gambar';
+    let frame = mail_frame(html, false);
+    images.onclick = () => {
+      const next = mail_frame(html, true);
+      frame.replaceWith(next);
+      frame = next;
+      images.remove();
+    };
+    head.append(title, from, images);
+    $('view').replaceChildren(head, frame);
+    await authed(account, '/messages/' + encodeURIComponent(id),
+      { method: 'PATCH', body: { seen: true }, contentType: 'application/merge-patch+json' });
+    const item = (inboxes.get(account.address) || []).find(x => x.id === id);
+    if (item) item.seen = true;
+    render_accounts();
+    render_inbox();
+  } catch (e) {
+    if (open_id === id) $('view').replaceChildren(empty('Gagal membuka pesan: ' + e.message));
+  }
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); set_status('Disalin.'); }
+  catch { prompt('Salin manual:', text); }
+}
+
+let armed = null;
+function reset_delete() { armed = null; $('del').textContent = 'Hapus akun'; }
+async function delete_account() {
+  const account = current();
+  if (!account) return;
+  if (armed !== account.address) {
+    armed = account.address;
+    $('del').textContent = 'Klik lagi untuk hapus';
+    return;
+  }
+  reset_delete();
+  try {
+    await authed(account, '/accounts/' + encodeURIComponent(account.id), { method: 'DELETE' });
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 404) { set_status('Gagal menghapus: ' + e.message, true); return; }
+  }
+  accounts = accounts.filter(a => a !== account);
+  inboxes.delete(account.address);
+  save();
+  if (active === account.address) { active = accounts[0]?.address || null; open_id = null; }
+  render();
+  set_status('Akun dihapus.');
+}
+
+function export_accounts() {
+  if (!accounts.length) return set_status('Belum ada akun untuk diekspor.');
+  const url = URL.createObjectURL(new Blob([accounts.map(a => `${a.address}:${a.password}`).join('\n')], { type: 'text/plain' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'akun-tempmail.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Every 6 s: the open account plus one other in rotation, to stay under the API rate limit.
+async function poll() {
+  if (!making && accounts.length && !document.hidden) {
+    await load_inbox(current());
+    const other = accounts[cursor++ % accounts.length];
+    if (other.address !== active) await load_inbox(other);
+  }
+  setTimeout(poll, 6000);
+}
+
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
+function set_theme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('tempmail_theme', t); } catch {}
+}
+$('theme').onclick = () => {
+  const now = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  set_theme(now === 'dark' ? 'light' : 'dark');
+};
+try { const t = localStorage.getItem('tempmail_theme'); if (t) set_theme(t); } catch {}
+set_status('Siap. Email dari mail.tm / mail.gw.');
+show('akun');
+
+$('make').onclick = create_accounts;
+$('stop').onclick = () => { stop_requested = true; set_status('Menghentikan...'); };
+$('search').oninput = render_accounts;
+$('export').onclick = export_accounts;
+$('copy').onclick = () => active && copy(active);
+$('pass').onclick = () => current() && copy(current().password);
+$('del').onclick = delete_account;
+$('refresh').onclick = () => load_inbox(current());
+
+active = accounts[0]?.address || null;
+render();
+poll();
+
+</script>
+</body>
+</html>
