@@ -20,7 +20,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
 #status.error{background:var(--bad);color:var(--card)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
 section{overflow:auto;background:var(--card);min-width:0}
-body[data-view=akun] section:not(#p-akun),body[data-view=inbox] section:not(#p-inbox),body[data-view=pesan] section:not(#p-pesan){display:none}
+@media(max-width:899px){body[data-view=akun] section:not(#p-akun),body[data-view=inbox] section:not(#p-inbox),body[data-view=pesan] section:not(#p-pesan){display:none}}
 .make{display:grid;grid-template-columns:88px 1fr auto;gap:8px;padding:14px 16px}
 .make label{grid-column:1/-1;font-size:14px;color:var(--mut)}
 .make input{width:100%}
@@ -41,4 +41,4 @@ iframe{flex:1;width:100%;border:0;background:#fff;min-height:240px}
 nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;border-radius:0;min-height:54px;border-top:4px solid transparent}
 nav button[aria-current=page]{border-top-color:var(--ac);color:var(--ac);font-weight:700}
-@media(min-width:900px){nav{display:none}main{grid-template-columns:320px 340px minmax(0,1fr)}body[data-view] section:nth-child(n){display:block;border-right:1px solid var(--ln)}}
+@media(min-width:900px){nav{display:none}main{grid-template-columns:320px 340px minmax(0,1fr)}section{border-right:1px solid var(--ln)}}

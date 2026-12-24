@@ -3,6 +3,15 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+// Muat .env (kalau ada) untuk dijalankan di komputer sendiri.
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
+} catch { /* tidak ada .env */ }
+const mailslurp = require('./lib/mailslurp');
+
 const ROOT = path.join(__dirname, 'public');
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -33,6 +42,12 @@ async function proxy(req, res, name, rest) {
 }
 
 http.createServer((req, res) => {
+  if (req.url.startsWith('/proxy/ms/')) {
+    return mailslurp(req.method, req.url.slice('/proxy/ms'.length).split('?')[0]).then(({ status, body }) => {
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(body);
+    });
+  }
   const m = req.url.match(/^\/proxy\/(tm|gw|gr)(\/.*)$/);
   if (m) return proxy(req, res, m[1], m[2]);
   let file;

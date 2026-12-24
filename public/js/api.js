@@ -32,6 +32,7 @@ async function request(path, { method = 'GET', body, token, contentType = 'appli
 // Token can expire: log in again once on 401.
 async function authed(account, path, options = {}) {
   if (account.api === 'guerrilla') return gm_authed(account, path, options);
+  if (account.api === 'mailslurp') return ms_authed(account, path, options);
   const base = account.api || 'https://api.mail.tm';
   options = { ...options, base };
   try {

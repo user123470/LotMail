@@ -12,6 +12,7 @@ let stop_requested = false;
 
 // Kalau kena limit (429), tunggu makin lama lalu coba lagi.
 async function create_one({ base, domain }) {
+  if (base === 'mailslurp') return ms_create();
   if (base === 'guerrilla') return gm_create();
   const address = `${random_string(10)}@${domain}`;
   const password = random_string(16);
@@ -46,7 +47,7 @@ async function create_accounts() {
   try {
     while (done < total && !stop_requested) {
       try {
-        if (!source && queue[0] === 'guerrilla') source = { base: 'guerrilla' };
+        if (!source && (queue[0] === 'mailslurp' || queue[0] === 'guerrilla')) source = { base: queue[0] };
         if (!source) {
           const base = queue[0];
           const domain = members(await request('/domains', { base })).find(d => d.isActive && !d.isPrivate);
@@ -67,7 +68,7 @@ async function create_accounts() {
       if (done === 1 || done % 10 === 0) render_accounts();
       await sleep(source.base.includes('mail.gw') ? 2200 : 1000);
     }
-    set_status(`${done} akun dibuat.`);
+    set_status(`${done} akun dibuat.` + (errors.length ? ` Pakai cadangan karena: ${errors.join(' | ')}` : ''));
   } catch (e) {
     set_status(`Akun gagal dibuat (berhasil ${done}). ${e.message}`, true);
   } finally {
@@ -201,7 +202,7 @@ $('theme').onclick = () => {
   set_theme(now === 'dark' ? 'light' : 'dark');
 };
 try { const t = localStorage.getItem('tempmail_theme'); if (t) set_theme(t); } catch {}
-set_status('Siap. Email Guerrilla Mail hanya disimpan sekitar 1 jam.');
+set_status('Siap.');
 show('akun');
 
 $('make').onclick = create_accounts;

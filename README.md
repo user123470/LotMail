@@ -5,7 +5,15 @@
 2. Jalankan `npm start` di folder ini (tidak perlu `npm install`).
 3. Buka http://localhost:3000
 
+## API key MailSlurp
+- Di komputer: isi file `.env` dengan `MAILSLURP_API_KEY=key_kamu` (file ini tidak ikut ke GitHub).
+- Di Vercel: Settings, Environment Variables, tambahkan `MAILSLURP_API_KEY`, lalu Redeploy.
+- Jangan tulis key di dalam folder `public`.
+- Siapa pun yang bisa membuka web ini bisa membuat inbox memakai kuotamu.
+
 ## Struktur
+- `lib/mailslurp.js` : proxy MailSlurp (dipakai server.js dan `api/mailslurp.js`)
+- `public/js/mailslurp.js` : penyedia MailSlurp
 - `server.js` : server file statis
 - `public/index.html` : halaman
 - `public/css/style.css` : tampilan
@@ -16,7 +24,7 @@
 - `public/js/app.js` : aksi dan alur aplikasi
 
 ## Catatan
-- Butuh internet. Email dari https://www.guerrillamail.com (utama), cadangan https://mail.tm (ikuti ketentuan layanannya).
+- Butuh internet. Email dari https://www.mailslurp.com (utama), cadangan https://www.guerrillamail.com dan https://mail.tm (ikuti ketentuan layanannya).
 - Password akun tersimpan di localStorage browser dan file ekspor tanpa enkripsi.
 - Jangan dipakai untuk akun penting.
 

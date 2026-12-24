@@ -25,6 +25,10 @@
   ],
   "rewrites": [
     {
+      "source": "/proxy/ms/:path*",
+      "destination": "/api/mailslurp?path=:path*"
+    },
+    {
       "source": "/proxy/tm/:path*",
       "destination": "https://api.mail.tm/:path*"
     },
