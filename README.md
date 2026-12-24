@@ -6,8 +6,8 @@
 3. Buka http://localhost:3000
 
 ## API key MailSlurp
-- Di komputer: isi file `.env` dengan `MAILSLURP_API_KEY=key_kamu` (file ini tidak ikut ke GitHub).
-- Di Vercel: Settings, Environment Variables, tambahkan `MAILSLURP_API_KEY`, lalu Redeploy.
+- Key sudah tertanam di `lib/mailslurp.js`, jadi **repository GitHub harus Private**.
+- Untuk ganti key, atur `MAILSLURP_API_KEY` di Vercel (Settings, Environment Variables) atau di file `.env`.
 - Jangan tulis key di dalam folder `public`.
 - Siapa pun yang bisa membuka web ini bisa membuat inbox memakai kuotamu.
 
@@ -29,7 +29,7 @@
 - Jangan dipakai untuk akun penting.
 
 ## Upload ke GitHub
-Buat repository kosong di https://github.com/new (tanpa README), lalu jalankan di folder ini:
+Buat repository kosong **Private** di https://github.com/new (tanpa README), lalu jalankan di folder ini:
 
 ```bash
 git init
