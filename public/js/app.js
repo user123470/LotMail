@@ -1,0 +1,175 @@
+function set_status(text) { $('status').textContent = text; }
+function current() { return accounts.find(a => a.address === active); }
+
+let stop_requested = false;
+
+// Kalau kena limit (429), tunggu makin lama lalu coba lagi.
+async function create_one(domain) {
+  const address = `${random_string(10)}@${domain}`;
+  const password = random_string(16);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const made = await request('/accounts', { method: 'POST', body: { address, password } });
+      return { address, password, id: made.id, token: null };  // login saat inbox dibuka
+    } catch (e) {
+      if (e.status !== 429 || attempt >= 5 || stop_requested) throw e;
+      set_status(`Kena limit, menunggu ${attempt * 5} detik...`);
+      await sleep(attempt * 5000);
+    }
+  }
+}
+
+async function create_accounts() {
+  if (making) return;
+  making = true;
+  stop_requested = false;
+  $('make').disabled = true;
+  $('stop').hidden = false;
+  const total = Math.min(1000, Math.max(1, parseInt($('count').value, 10) || 1));
+  $('count').value = total;
+  let done = 0;
+  try {
+    const domain = members(await request('/domains')).find(d => d.isActive && !d.isPrivate);
+    if (!domain) throw new Error('tidak ada domain aktif');
+    while (done < total && !stop_requested) {
+      accounts.unshift(await create_one(domain.domain));
+      save();
+      done++;
+      set_status(`Dibuat ${done} dari ${total} akun...`);
+      if (done === 1 || done % 10 === 0) render_accounts();
+      await sleep(300);
+    }
+    set_status(`${done} akun dibuat.`);
+  } catch (e) {
+    set_status(`Berhenti setelah ${done} akun: ${e.message}. Tunggu sebentar lalu coba lagi.`);
+  } finally {
+    making = false;
+    $('make').disabled = false;
+    $('stop').hidden = true;
+    if (done) { active = accounts[0].address; open_id = null; }
+    render();
+    load_inbox(current());
+  }
+}
+
+async function load_inbox(account) {
+  if (!account) return;
+  try {
+    const list = members(await authed(account, '/messages'));
+    if (!accounts.includes(account)) return;  // deleted while loading
+    inboxes.set(account.address, list);
+    render_accounts();
+    if (account.address === active) render_inbox();
+  } catch (e) {
+    set_status(`Gagal memuat ${account.address}: ${e.message}`);
+  }
+}
+
+function select_account(address) {
+  active = address;
+  open_id = null;
+  reset_delete();
+  render();
+  load_inbox(current());
+}
+
+async function open_message(id) {
+  const account = current();
+  if (!account) return;
+  open_id = id;
+  render_inbox();
+  $('view').replaceChildren(empty('Memuat pesan...'));
+  try {
+    const m = await authed(account, '/messages/' + encodeURIComponent(id));
+    if (open_id !== id || active !== account.address) return;  // user moved on
+    const html = (m.html && m.html.length) ? [].concat(m.html).join('')
+      : `<pre style="white-space:pre-wrap;font-family:sans-serif">${escape_html(m.text || '')}</pre>`;
+    const head = document.createElement('div');
+    head.id = 'head';
+    const title = document.createElement('b');
+    title.textContent = m.subject || '(tanpa subjek)';
+    const from = document.createElement('div');
+    from.textContent = 'Dari: ' + ((m.from && m.from.address) || '-');
+    const images = document.createElement('button');
+    images.textContent = 'Tampilkan gambar';
+    let frame = mail_frame(html, false);
+    images.onclick = () => {
+      const next = mail_frame(html, true);
+      frame.replaceWith(next);
+      frame = next;
+      images.remove();
+    };
+    head.append(title, from, images);
+    $('view').replaceChildren(head, frame);
+    await authed(account, '/messages/' + encodeURIComponent(id),
+      { method: 'PATCH', body: { seen: true }, contentType: 'application/merge-patch+json' });
+    const item = (inboxes.get(account.address) || []).find(x => x.id === id);
+    if (item) item.seen = true;
+    render_accounts();
+    render_inbox();
+  } catch (e) {
+    if (open_id === id) $('view').replaceChildren(empty('Gagal membuka pesan: ' + e.message));
+  }
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); set_status('Disalin.'); }
+  catch { prompt('Salin manual:', text); }
+}
+
+let armed = null;
+function reset_delete() { armed = null; $('del').textContent = 'Hapus akun'; }
+async function delete_account() {
+  const account = current();
+  if (!account) return;
+  if (armed !== account.address) {
+    armed = account.address;
+    $('del').textContent = 'Klik lagi untuk hapus';
+    return;
+  }
+  reset_delete();
+  try {
+    await authed(account, '/accounts/' + encodeURIComponent(account.id), { method: 'DELETE' });
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 404) { set_status('Gagal menghapus: ' + e.message); return; }
+  }
+  accounts = accounts.filter(a => a !== account);
+  inboxes.delete(account.address);
+  save();
+  if (active === account.address) { active = accounts[0]?.address || null; open_id = null; }
+  render();
+  set_status('Akun dihapus.');
+}
+
+function export_accounts() {
+  if (!accounts.length) return set_status('Belum ada akun untuk diekspor.');
+  const url = URL.createObjectURL(new Blob([accounts.map(a => `${a.address}:${a.password}`).join('\n')], { type: 'text/plain' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'akun-tempmail.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Every 6 s: the open account plus one other in rotation, to stay under the API rate limit.
+async function poll() {
+  if (!making && accounts.length && !document.hidden) {
+    await load_inbox(current());
+    const other = accounts[cursor++ % accounts.length];
+    if (other.address !== active) await load_inbox(other);
+  }
+  setTimeout(poll, 6000);
+}
+
+$('make').onclick = create_accounts;
+$('stop').onclick = () => { stop_requested = true; set_status('Menghentikan...'); };
+$('search').oninput = render_accounts;
+$('export').onclick = export_accounts;
+$('copy').onclick = () => active && copy(active);
+$('pass').onclick = () => current() && copy(current().password);
+$('del').onclick = delete_account;
+$('refresh').onclick = () => load_inbox(current());
+
+active = accounts[0]?.address || null;
+render();
+poll();

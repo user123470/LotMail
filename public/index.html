@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temp Mail Multi Akun</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Temp Mail</h1>
+  <label>Jumlah <input id="count" type="number" min="1" max="1000" value="10" list="presets"></label>
+  <datalist id="presets"><option value="10"><option value="100"><option value="300"><option value="500"><option value="1000"></datalist>
+  <button class="main" id="make">Buat akun</button>
+  <button class="bad" id="stop" hidden>Stop</button>
+  <button id="export">Ekspor daftar</button>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <button id="copy">Salin alamat</button>
+      <button id="pass">Salin password</button>
+      <button class="bad" id="del">Hapus akun</button>
+    </div>
+    <div class="bar"><input id="search" type="search" placeholder="Cari alamat"><span id="total"></span></div>
+    <div id="accounts"></div>
+  </section>
+  <section>
+    <div class="bar"><button id="refresh">Muat ulang inbox</button></div>
+    <div id="inbox"></div>
+  </section>
+  <section id="view"></section>
+</main>
+<footer><span id="status">Siap.</span> Layanan email oleh <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a>.</footer>
+<script src="js/config.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+async function request(path, { method = 'GET', body, token, contentType = 'application/json', retries = 3 } = {}) {
+  const headers = { Accept: 'application/ld+json' };
+  if (body) headers['Content-Type'] = contentType;
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(API + path, { method, headers, body: body && JSON.stringify(body) });
+  if (res.status === 429 && retries > 0) {
+    await sleep(1500);
+    return request(path, { method, body, token, contentType, retries: retries - 1 });
+  }
+  if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
+  return res.status === 204 ? null : res.json();
+}
+
+// Token can expire: log in again once on 401.
+async function authed(account, path, options = {}) {
+  try {
+    return await request(path, { ...options, token: account.token });
+  } catch (e) {
+    if (e.status !== 401) throw e;
+    account.token = (await request('/token', { method: 'POST',
+      body: { address: account.address, password: account.password } })).token;
+    save();
+    return request(path, { ...options, token: account.token });
+  }
+}
+
+const members = data => Array.isArray(data) ? data : (data && data['hydra:member']) || [];
+
+function random_string(length) {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(crypto.getRandomValues(new Uint32Array(length)), n => chars[n % chars.length]).join('');
+}
