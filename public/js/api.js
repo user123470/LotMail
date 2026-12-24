@@ -1,23 +1,29 @@
-async function request(path, { method = 'GET', body, token, contentType = 'application/json', retries = 3 } = {}) {
+async function request(path, { method = 'GET', body, token, contentType = 'application/json', retries = 3, base = PROVIDERS[0] } = {}) {
   const headers = { Accept: 'application/ld+json' };
   if (body) headers['Content-Type'] = contentType;
   if (token) headers.Authorization = 'Bearer ' + token;
-  const res = await fetch(API + path, { method, headers, body: body && JSON.stringify(body) });
+  const res = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
   if (res.status === 429 && retries > 0) {
     await sleep(1500);
-    return request(path, { method, body, token, contentType, retries: retries - 1 });
+    return request(path, { method, body, token, contentType, retries: retries - 1, base });
   }
-  if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
+  if (!res.ok) {
+    const info = await res.json().catch(() => ({}));
+    const detail = info['hydra:description'] || info.detail || info.message || '';
+    throw Object.assign(new Error(`HTTP ${res.status} ${detail}`.trim()), { status: res.status });
+  }
   return res.status === 204 ? null : res.json();
 }
 
 // Token can expire: log in again once on 401.
 async function authed(account, path, options = {}) {
+  const base = account.api || PROVIDERS[0];
+  options = { ...options, base };
   try {
     return await request(path, { ...options, token: account.token });
   } catch (e) {
     if (e.status !== 401) throw e;
-    account.token = (await request('/token', { method: 'POST',
+    account.token = (await request('/token', { method: 'POST', base,
       body: { address: account.address, password: account.password } })).token;
     save();
     return request(path, { ...options, token: account.token });

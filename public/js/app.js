@@ -4,13 +4,13 @@ function current() { return accounts.find(a => a.address === active); }
 let stop_requested = false;
 
 // Kalau kena limit (429), tunggu makin lama lalu coba lagi.
-async function create_one(domain) {
+async function create_one({ base, domain }) {
   const address = `${random_string(10)}@${domain}`;
   const password = random_string(16);
   for (let attempt = 1; ; attempt++) {
     try {
-      const made = await request('/accounts', { method: 'POST', body: { address, password } });
-      return { address, password, id: made.id, token: null };  // login saat inbox dibuka
+      const made = await request('/accounts', { method: 'POST', base, body: { address, password } });
+      return { address, password, id: made.id, api: base, token: null };  // login saat inbox dibuka
     } catch (e) {
       if (e.status !== 429 || attempt >= 5 || stop_requested) throw e;
       set_status(`Kena limit, menunggu ${attempt * 5} detik...`);
@@ -28,20 +28,35 @@ async function create_accounts() {
   const total = Math.min(1000, Math.max(1, parseInt($('count').value, 10) || 1));
   $('count').value = total;
   let done = 0;
+  const queue = [...PROVIDERS];
+  const errors = [];
+  let source = null;
   try {
-    const domain = members(await request('/domains')).find(d => d.isActive && !d.isPrivate);
-    if (!domain) throw new Error('tidak ada domain aktif');
     while (done < total && !stop_requested) {
-      accounts.unshift(await create_one(domain.domain));
+      try {
+        if (!source) {
+          const base = queue[0];
+          const domain = members(await request('/domains', { base })).find(d => d.isActive && !d.isPrivate);
+          if (!domain) throw new Error('tidak ada domain aktif');
+          source = { base, domain: domain.domain };
+        }
+        accounts.unshift(await create_one(source));
+      } catch (e) {
+        errors.push(`${new URL(queue.shift()).host}: ${e.message}`);
+        source = null;
+        if (!queue.length) throw new Error(errors.join(' | '));
+        set_status('Gagal, mencoba server cadangan...');
+        continue;
+      }
       save();
       done++;
       set_status(`Dibuat ${done} dari ${total} akun...`);
       if (done === 1 || done % 10 === 0) render_accounts();
-      await sleep(300);
+      await sleep(source.base.includes('mail.gw') ? 2200 : 300);
     }
     set_status(`${done} akun dibuat.`);
   } catch (e) {
-    set_status(`Berhenti setelah ${done} akun: ${e.message}. Tunggu sebentar lalu coba lagi.`);
+    set_status(`Berhenti setelah ${done} akun. ${e.message}`);
   } finally {
     making = false;
     $('make').disabled = false;
